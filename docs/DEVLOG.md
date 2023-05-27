@@ -6,3 +6,6 @@
 ## v0.4.0 — 2021-03-16
 - polish Build initial A-Frame gallery page shell with accessible control panel and live caption regions...
 
+## v0.7.0 — 2023-05-27
+- tighten Add Web Speech narration, details toggle, keyboard shortcuts, and live region announcements...
+

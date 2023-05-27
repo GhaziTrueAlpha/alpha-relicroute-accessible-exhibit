@@ -4,13 +4,15 @@
 
 **Stack:** AR/VR - A-Frame
 
-**Status:** v0.4.0 development checkpoint (2021-03-16)
+**Status:** v0.7.0 development checkpoint (2023-05-27)
 
 ## Recent checkpoints
-- v0.1.0 (2019-11-09): Author RelicRoute three-stop accessible sky-instrument exhibit dataset
 - v0.2.0 (2019-11-11): clarify Add exhibit core helpers for stop wrapping, dataset validation, narration text, and rate clamping...
 - v0.3.0 (2021-03-05): Add exhibit core helpers for stop wrapping, dataset validation, narration text, and rate clamping
 - v0.4.0 (2021-03-16): polish Build initial A-Frame gallery page shell with accessible control panel and live caption regions...
+- v0.5.0 (2021-06-05): Build initial A-Frame gallery page shell with accessible control panel and live caption regions
+- v0.6.0 (2023-05-21): Build A-Frame artifact models, hotspot rings, stop navigation, and camera focus transitions
+- v0.7.0 (2023-05-27): tighten Add Web Speech narration, details toggle, keyboard shortcuts, and live region announcements...
 
 ## Next milestone
-- v0.5.0: Build initial A-Frame gallery page shell with accessible control panel and live caption regions
+- v0.8.0: Add Web Speech narration, details toggle, keyboard shortcuts, and live region announcements
