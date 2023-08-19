@@ -4,6 +4,7 @@
   var core = window.ExhibitCore;
   if (!data || !core) return;
   var current = 0;
+  var rate = 1;
   var hotspots = [];
   var viewer = null;
   var sceneReady = false;
@@ -13,6 +14,7 @@
     nav: document.getElementById('stopNav'),
     narration: document.getElementById('narration'),
     details: document.getElementById('details'),
+    live: document.getElementById('live'),
     narrate: document.getElementById('narrateBtn'),
     detailsBtn: document.getElementById('detailsBtn'),
     rate: document.getElementById('rate'),
@@ -29,6 +31,16 @@
     var node = make(tag, attrs || {});
     parent.appendChild(node);
     return node;
+  }
+
+  function announce(message) {
+    els.live.textContent = '';
+    window.setTimeout(function () { els.live.textContent = message; }, 30);
+  }
+
+  function stopSpeech() {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    els.narrate.setAttribute('aria-pressed', 'false');
   }
 
   function buildArtifact(scene, stop) {
@@ -76,8 +88,7 @@
     });
     if (!sceneReady || !viewer) return;
     var cam = data.stops[index].camera;
-    var pos = cam.x + ' ' + cam.y + ' ' + cam.z;
-    viewer.setAttribute('animation__focus', { property: 'position', to: pos, dur: 650, easing: 'easeInOutSine' });
+    viewer.setAttribute('animation__focus', { property: 'position', to: cam.x + ' ' + cam.y + ' ' + cam.z, dur: 650, easing: 'easeInOutSine' });
   }
 
   function buildScene() {
@@ -118,7 +129,33 @@
     });
   }
 
+  function toggleDetails(show) {
+    els.details.hidden = !show;
+    els.detailsBtn.setAttribute('aria-pressed', String(show));
+    els.detailsBtn.textContent = show ? 'Hide details' : 'More details';
+    if (show) announce('Extra details shown for ' + data.stops[current].name + '.');
+  }
+
+  function narrate() {
+    stopSpeech();
+    var stop = data.stops[current];
+    var Utterance = window.SpeechSynthesisUtterance;
+    if (!window.speechSynthesis || typeof Utterance !== 'function') {
+      toggleDetails(true);
+      announce('Speech is not available in this browser. Showing the transcript instead.');
+      return;
+    }
+    var utter = new Utterance(core.describeStop(stop, current, data.stops.length));
+    utter.rate = rate;
+    utter.onend = function () { els.narrate.setAttribute('aria-pressed', 'false'); };
+    utter.onerror = function () { els.narrate.setAttribute('aria-pressed', 'false'); };
+    els.narrate.setAttribute('aria-pressed', 'true');
+    announce('Narrating ' + stop.name + '.');
+    window.speechSynthesis.speak(utter);
+  }
+
   function selectStop(index) {
+    stopSpeech();
     current = core.wrapIndex(index, data.stops.length);
     var stop = data.stops[current];
     els.heading.textContent = 'Stop ' + (current + 1) + ' of ' + data.stops.length + ': ' + stop.name + ' (' + stop.era + ')';
@@ -126,16 +163,36 @@
     els.details.textContent = stop.transcript + ' Prompt: ' + stop.prompt;
     els.details.hidden = true;
     els.detailsBtn.setAttribute('aria-pressed', 'false');
+    els.detailsBtn.textContent = 'More details';
     Array.prototype.forEach.call(els.nav.children, function (btn, i) {
       if (i === current) btn.setAttribute('aria-current', 'true');
       else btn.removeAttribute('aria-current');
     });
     focusScene(current);
+    announce('Stop ' + (current + 1) + ' of ' + data.stops.length + ': ' + stop.name + '. Press Space to narrate or D for details.');
+  }
+
+  function onKey(event) {
+    var target = event.target || {};
+    var tag = String(target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'ArrowRight') { event.preventDefault(); selectStop(current + 1); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); selectStop(current - 1); }
+    else if (event.key === ' ' || event.key === 'Spacebar') {
+      if (tag === 'button' || tag === 'a') return;
+      event.preventDefault();
+      narrate();
+    } else if (event.key.toLowerCase() === 'd') toggleDetails(els.details.hidden);
   }
 
   function init() {
     els.title.textContent = data.title;
     renderNav();
+    els.narrate.addEventListener('click', narrate);
+    els.detailsBtn.addEventListener('click', function () { toggleDetails(els.details.hidden); });
+    els.rate.addEventListener('input', function () { rate = core.normalizeRate(els.rate.value); });
+    document.addEventListener('keydown', onKey);
     selectStop(0);
     if (window.AFRAME) {
       var scene = document.getElementById('exhibit');
