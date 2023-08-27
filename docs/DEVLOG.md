@@ -9,3 +9,6 @@
 ## v0.7.0 — 2023-05-27
 - tighten Add Web Speech narration, details toggle, keyboard shortcuts, and live region announcements...
 
+## v0.9.0 — 2023-08-27
+- expand Add voice-intent parser with stop-jump priority to exhibit core module implementation notes in DEVLOG
+
