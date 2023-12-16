@@ -44,6 +44,23 @@
     return errors;
   }
 
+  function parseCommand(text, stopCount) {
+    var raw = String(text || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!raw) return null;
+    var count = Number.isInteger(stopCount) && stopCount > 0 ? stopCount : 0;
+    var jump = raw.match(/\b(?:go to|number|stop)\s+(\d+)\b/);
+    if (jump) {
+      var idx = Number(jump[1]) - 1;
+      return idx >= 0 && idx < count ? { type: 'goto', index: idx } : null;
+    }
+    if (/\b(next|forward|continue)\b/.test(raw)) return { type: 'next' };
+    if (/\b(previous|back|last)\b/.test(raw)) return { type: 'previous' };
+    if (/\b(repeat|again|replay|say that)\b/.test(raw)) return { type: 'repeat' };
+    if (/\b(details|more|transcript|read)\b/.test(raw)) return { type: 'details' };
+    if (/\b(stop|cancel|quiet|silence)\b/.test(raw)) return { type: 'stop' };
+    return null;
+  }
+
   function describeStop(stop, index, total) {
     return 'Stop ' + (index + 1) + ' of ' + total + ': ' + stop.name + ', ' + stop.era + '. ' + stop.narration;
   }
@@ -62,6 +79,7 @@
   return {
     wrapIndex: wrapIndex,
     validateExhibit: validateExhibit,
+    parseCommand: parseCommand,
     describeStop: describeStop,
     normalizeRate: normalizeRate,
     sanitizePrefs: sanitizePrefs
