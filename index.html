@@ -17,7 +17,8 @@
     .stop-nav { display: grid; gap: 8px; margin-bottom: 12px; }
     button, input[type="range"] { font: inherit; }
     button { min-height: 42px; padding: 8px 12px; border-radius: 10px; border: 1px solid #5b7ca8; background: #14233a; color: #f1f5f9; cursor: pointer; text-align: left; }
-    button:hover { background: #1d3352; }
+    button:hover:not(:disabled) { background: #1d3352; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     button:focus-visible, input:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
     button[aria-current="true"], button[aria-pressed="true"] { background: #ffd166; border-color: #ffd166; color: #111827; font-weight: 700; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
@@ -31,7 +32,14 @@
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     .scene-notice { position: fixed; z-index: 5; right: 16px; bottom: 16px; max-width: 360px; padding: 10px 14px; border-radius: 10px; background: #17233a; border: 1px solid #3b5a80; color: #dbeafe; font-size: 0.86rem; }
     .scene-notice[hidden] { display: none; }
-    @media (max-width: 640px) { .panel { top: 8px; left: 8px; width: calc(100vw - 16px); max-height: 46vh; padding: 14px; } }
+    body.high-contrast { background: #000; }
+    body.high-contrast .panel { background: #000; color: #fff; border-color: #fff; box-shadow: none; }
+    body.high-contrast .eyebrow, body.high-contrast .help, body.high-contrast .rate { color: #fff; }
+    body.high-contrast button { background: #000; color: #fff; border-color: #fff; }
+    body.high-contrast button[aria-current="true"], body.high-contrast button[aria-pressed="true"] { background: #fff; color: #000; }
+    body.high-contrast .transcript, body.high-contrast .scene-notice { background: #000; border-color: #fff; color: #fff; }
+    body.reduced-motion * { transition: none !important; scroll-behavior: auto !important; }
+    @media (max-width: 640px) { .panel { top: 8px; left: 8px; width: calc(100vw - 16px); max-height: 52vh; padding: 14px; } .scene-notice { right: 8px; bottom: 8px; left: 8px; max-width: none; } }
   </style>
 </head>
 <body>
@@ -49,6 +57,9 @@
     <div class="controls">
       <button id="narrateBtn" type="button" aria-pressed="false">Narrate stop</button>
       <button id="detailsBtn" type="button" aria-pressed="false">More details</button>
+      <button id="voiceBtn" type="button" aria-pressed="false">Voice commands</button>
+      <button id="contrastBtn" type="button" aria-pressed="false">High contrast</button>
+      <button id="motionBtn" type="button" aria-pressed="false">Reduce motion</button>
     </div>
     <label class="rate" for="rate">Narration speed <input id="rate" type="range" min="0.7" max="1.4" step="0.1" value="1"></label>
     <section id="transcript" class="transcript" aria-live="polite" aria-atomic="true" aria-label="Current stop narration and transcript">
@@ -57,7 +68,7 @@
       <p id="details" hidden></p>
     </section>
     <p id="live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-    <p id="help" class="help">Keys: Left/Right stops, Space narrate, D details. Click a glowing ring or a stop button.</p>
+    <p id="help" class="help">Keys: Left/Right stops, Space narrate, D details, V voice, H contrast, R reduced motion. Click a glowing ring or a stop button.</p>
   </main>
   <div id="sceneNotice" class="scene-notice">Loading 3D scene...</div>
   <script src="data/stops.js"></script>
