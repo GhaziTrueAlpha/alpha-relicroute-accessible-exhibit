@@ -12,3 +12,6 @@
 ## v0.9.0 — 2023-08-27
 - expand Add voice-intent parser with stop-jump priority to exhibit core module implementation notes in DEVLOG
 
+## v0.13.0 — 2024-09-30
+- capture Wire voice command recognition, persisted contrast and motion settings, and reduced-motion camera...
+
