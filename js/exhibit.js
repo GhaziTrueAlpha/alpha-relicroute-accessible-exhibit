@@ -3,11 +3,14 @@
   var data = window.RelicStops;
   var core = window.ExhibitCore;
   if (!data || !core) return;
+  var storageKey = 'relicroute-prefs-v1';
   var current = 0;
-  var rate = 1;
   var hotspots = [];
   var viewer = null;
   var sceneReady = false;
+  var recognition = null;
+  var voiceOn = false;
+  var prefs = readPrefs();
   var els = {
     title: document.getElementById('exhibitTitle'),
     heading: document.getElementById('stopHeading'),
@@ -17,9 +20,32 @@
     live: document.getElementById('live'),
     narrate: document.getElementById('narrateBtn'),
     detailsBtn: document.getElementById('detailsBtn'),
+    voice: document.getElementById('voiceBtn'),
     rate: document.getElementById('rate'),
+    contrast: document.getElementById('contrastBtn'),
+    motion: document.getElementById('motionBtn'),
     notice: document.getElementById('sceneNotice')
   };
+
+  function readPrefs() {
+    var raw = null;
+    try { raw = JSON.parse(window.localStorage.getItem(storageKey) || 'null'); } catch (e) { raw = null; }
+    var value = core.sanitizePrefs(raw);
+    if (!raw && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) value.reducedMotion = true;
+    return value;
+  }
+
+  function savePrefs() {
+    try { window.localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch (e) { /* storage unavailable */ }
+  }
+
+  function applyPrefs() {
+    document.body.classList.toggle('high-contrast', prefs.highContrast);
+    document.body.classList.toggle('reduced-motion', prefs.reducedMotion);
+    els.contrast.setAttribute('aria-pressed', String(prefs.highContrast));
+    els.motion.setAttribute('aria-pressed', String(prefs.reducedMotion));
+    els.rate.value = String(prefs.rate);
+  }
 
   function make(tag, attrs) {
     var node = document.createElement(tag);
@@ -88,7 +114,9 @@
     });
     if (!sceneReady || !viewer) return;
     var cam = data.stops[index].camera;
-    viewer.setAttribute('animation__focus', { property: 'position', to: cam.x + ' ' + cam.y + ' ' + cam.z, dur: 650, easing: 'easeInOutSine' });
+    var pos = cam.x + ' ' + cam.y + ' ' + cam.z;
+    if (prefs.reducedMotion) { viewer.removeAttribute('animation__focus'); viewer.setAttribute('position', pos); }
+    else viewer.setAttribute('animation__focus', { property: 'position', to: pos, dur: 650, easing: 'easeInOutSine' });
   }
 
   function buildScene() {
@@ -146,7 +174,7 @@
       return;
     }
     var utter = new Utterance(core.describeStop(stop, current, data.stops.length));
-    utter.rate = rate;
+    utter.rate = prefs.rate;
     utter.onend = function () { els.narrate.setAttribute('aria-pressed', 'false'); };
     utter.onerror = function () { els.narrate.setAttribute('aria-pressed', 'false'); };
     els.narrate.setAttribute('aria-pressed', 'true');
@@ -154,7 +182,7 @@
     window.speechSynthesis.speak(utter);
   }
 
-  function selectStop(index) {
+  function selectStop(index, source) {
     stopSpeech();
     current = core.wrapIndex(index, data.stops.length);
     var stop = data.stops[current];
@@ -169,7 +197,73 @@
       else btn.removeAttribute('aria-current');
     });
     focusScene(current);
-    announce('Stop ' + (current + 1) + ' of ' + data.stops.length + ': ' + stop.name + '. Press Space to narrate or D for details.');
+    if (source !== 'init') announce('Stop ' + (current + 1) + ' of ' + data.stops.length + ': ' + stop.name + '. Press Space to narrate or D for details.');
+  }
+
+  function runCommand(command) {
+    if (!command) return;
+    if (command.type === 'next') selectStop(current + 1, 'voice');
+    else if (command.type === 'previous') selectStop(current - 1, 'voice');
+    else if (command.type === 'goto') selectStop(command.index, 'voice');
+    else if (command.type === 'repeat') narrate();
+    else if (command.type === 'details') toggleDetails(true);
+    else if (command.type === 'stop') {
+      stopSpeech();
+      announce('Narration stopped. Listening is off.');
+    }
+  }
+
+  function setVoiceIdle() {
+    voiceOn = false;
+    if (els.voice) els.voice.setAttribute('aria-pressed', 'false');
+  }
+
+  function toggleVoice() {
+    if (!recognition) return;
+    if (voiceOn) {
+      recognition.stop();
+      setVoiceIdle();
+      announce('Voice commands off.');
+      return;
+    }
+    stopSpeech();
+    try {
+      recognition.start();
+      voiceOn = true;
+      els.voice.setAttribute('aria-pressed', 'true');
+      announce('Listening for next, previous, repeat, details, or stop.');
+    } catch (e) {
+      setVoiceIdle();
+    }
+  }
+
+  function setupVoice() {
+    var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      els.voice.disabled = true;
+      els.voice.title = 'Voice commands need a browser with Web Speech Recognition';
+      els.voice.textContent = 'Voice unavailable';
+      return;
+    }
+    recognition = new Recognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = function (event) {
+      var text = event.results[0][0].transcript;
+      var command = core.parseCommand(text, data.stops.length);
+      setVoiceIdle();
+      if (!command) {
+        announce('Heard ' + text + ' but no matching command. Try next, previous, repeat, details, or stop.');
+        return;
+      }
+      runCommand(command);
+    };
+    recognition.onerror = function () {
+      setVoiceIdle();
+      announce('Voice command was not understood.');
+    };
+    recognition.onend = setVoiceIdle;
   }
 
   function onKey(event) {
@@ -177,27 +271,51 @@
     var tag = String(target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'ArrowRight') { event.preventDefault(); selectStop(current + 1); }
-    else if (event.key === 'ArrowLeft') { event.preventDefault(); selectStop(current - 1); }
-    else if (event.key === ' ' || event.key === 'Spacebar') {
+    var key = event.key;
+    if (key === 'ArrowRight') { event.preventDefault(); selectStop(current + 1, 'key'); }
+    else if (key === 'ArrowLeft') { event.preventDefault(); selectStop(current - 1, 'key'); }
+    else if (key === ' ' || key === 'Spacebar') {
       if (tag === 'button' || tag === 'a') return;
       event.preventDefault();
       narrate();
-    } else if (event.key.toLowerCase() === 'd') toggleDetails(els.details.hidden);
+    } else if (key.toLowerCase() === 'd') toggleDetails(els.details.hidden);
+    else if (key.toLowerCase() === 'h') els.contrast.click();
+    else if (key.toLowerCase() === 'r') els.motion.click();
+    else if (key.toLowerCase() === 'v') toggleVoice();
   }
 
   function init() {
     els.title.textContent = data.title;
+    applyPrefs();
     renderNav();
+    setupVoice();
     els.narrate.addEventListener('click', narrate);
     els.detailsBtn.addEventListener('click', function () { toggleDetails(els.details.hidden); });
-    els.rate.addEventListener('input', function () { rate = core.normalizeRate(els.rate.value); });
+    els.rate.addEventListener('input', function () {
+      prefs.rate = core.normalizeRate(els.rate.value);
+      savePrefs();
+    });
+    els.contrast.addEventListener('click', function () {
+      prefs.highContrast = !prefs.highContrast;
+      applyPrefs();
+      savePrefs();
+      announce('High contrast ' + (prefs.highContrast ? 'on' : 'off') + '.');
+    });
+    els.motion.addEventListener('click', function () {
+      prefs.reducedMotion = !prefs.reducedMotion;
+      applyPrefs();
+      savePrefs();
+      focusScene(current);
+      announce('Reduced motion ' + (prefs.reducedMotion ? 'on' : 'off') + '.');
+    });
+    els.voice.addEventListener('click', toggleVoice);
     document.addEventListener('keydown', onKey);
-    selectStop(0);
+    selectStop(0, 'init');
     if (window.AFRAME) {
       var scene = document.getElementById('exhibit');
       if (scene && scene.hasLoaded) buildScene();
       else if (scene) scene.addEventListener('loaded', buildScene, { once: true });
+      else buildScene();
     } else if (els.notice) {
       els.notice.textContent = '3D view unavailable (A-Frame did not load). Use the stop buttons and transcript.';
     }
