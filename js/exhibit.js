@@ -120,6 +120,7 @@
   }
 
   function buildScene() {
+    if (sceneReady) return;
     var scene = document.getElementById('exhibit');
     if (!scene || !window.AFRAME) {
       if (els.notice) els.notice.textContent = '3D view unavailable (A-Frame did not load). Use the stop buttons and transcript.';
@@ -137,7 +138,7 @@
         'segments-tubular': '24',
         material: 'color: #6ee7d8; shader: flat; side: double;'
       });
-      ring.addEventListener('click', function () { selectStop(index); });
+      ring.addEventListener('click', function () { selectStop(index, 'hotspot'); });
       scene.appendChild(ring);
       hotspots.push(ring);
     });
@@ -152,7 +153,7 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = (index + 1) + '. ' + stop.name;
-      btn.addEventListener('click', function () { selectStop(index); });
+      btn.addEventListener('click', function () { selectStop(index, 'nav'); });
       els.nav.appendChild(btn);
     });
   }
@@ -167,7 +168,7 @@
   function narrate() {
     stopSpeech();
     var stop = data.stops[current];
-    var Utterance = window.SpeechSynthesisUtterance;
+    var Utterance = window.SynthesisUtterance || window.SpeechSynthesisUtterance;
     if (!window.speechSynthesis || typeof Utterance !== 'function') {
       toggleDetails(true);
       announce('Speech is not available in this browser. Showing the transcript instead.');
@@ -175,6 +176,7 @@
     }
     var utter = new Utterance(core.describeStop(stop, current, data.stops.length));
     utter.rate = prefs.rate;
+    utter.lang = 'en-US';
     utter.onend = function () { els.narrate.setAttribute('aria-pressed', 'false'); };
     utter.onerror = function () { els.narrate.setAttribute('aria-pressed', 'false'); };
     els.narrate.setAttribute('aria-pressed', 'true');
@@ -234,6 +236,7 @@
       announce('Listening for next, previous, repeat, details, or stop.');
     } catch (e) {
       setVoiceIdle();
+      announce('Voice commands are not ready yet.');
     }
   }
 
@@ -284,6 +287,13 @@
     else if (key.toLowerCase() === 'v') toggleVoice();
   }
 
+  function onVisibilityChange() {
+    if (!document.hidden) return;
+    stopSpeech();
+    if (recognition && voiceOn) recognition.stop();
+    setVoiceIdle();
+  }
+
   function init() {
     els.title.textContent = data.title;
     applyPrefs();
@@ -310,6 +320,7 @@
     });
     els.voice.addEventListener('click', toggleVoice);
     document.addEventListener('keydown', onKey);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     selectStop(0, 'init');
     if (window.AFRAME) {
       var scene = document.getElementById('exhibit');
