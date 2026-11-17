@@ -15,3 +15,6 @@
 ## v0.13.0 — 2024-09-30
 - capture Wire voice command recognition, persisted contrast and motion settings, and reduced-motion camera...
 
+## v0.17.0 — 2026-11-17
+- outline Release RelicRoute with final accessible page metadata and markup contract tests implementation...
+

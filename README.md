@@ -4,15 +4,15 @@
 
 **Stack:** AR/VR - A-Frame
 
-**Status:** v0.13.0 development checkpoint (2024-09-30)
+**Status:** v0.17.0 development checkpoint (2026-11-17)
 
 ## Recent checkpoints
-- v0.8.0 (2023-08-19): Add Web Speech narration, details toggle, keyboard shortcuts, and live region announcements
-- v0.9.0 (2023-08-27): expand Add voice-intent parser with stop-jump priority to exhibit core module implementation notes in DEVLOG
-- v0.10.0 (2023-12-16): Add voice-intent parser with stop-jump priority to exhibit core module
-- v0.11.0 (2024-02-24): Add voice, contrast, and reduced-motion controls with high-contrast and motion CSS modes
 - v0.12.0 (2024-09-24): Add offline exhibit tests for dataset validation, wrapping, narration text, and rate limits
 - v0.13.0 (2024-09-30): capture Wire voice command recognition, persisted contrast and motion settings, and reduced-motion camera...
+- v0.14.0 (2026-09-14): Wire voice command recognition, persisted contrast and motion settings, and reduced-motion camera jumps
+- v0.15.0 (2026-10-20): Expand exhibit tests for voice command priority, invalid datasets, and markup contracts
+- v0.16.0 (2026-11-12): Harden speech lifecycle, hidden-tab cancellation, unsupported voice states, and A-Frame load timing
+- v0.17.0 (2026-11-17): outline Release RelicRoute with final accessible page metadata and markup contract tests implementation...
 
 ## Next milestone
-- v0.14.0: Wire voice command recognition, persisted contrast and motion settings, and reduced-motion camera jumps
+- v1.0.0: Release RelicRoute with final accessible page metadata and markup contract tests
