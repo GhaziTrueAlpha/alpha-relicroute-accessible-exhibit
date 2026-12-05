@@ -18,3 +18,6 @@
 ## v0.17.0 — 2026-11-17
 - outline Release RelicRoute with final accessible page metadata and markup contract tests implementation...
 
+## v0.18.0 — 2026-12-05
+- document Release RelicRoute with final accessible page metadata and markup contract tests implementation...
+
