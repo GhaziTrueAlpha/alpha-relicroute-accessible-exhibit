@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RelicRoute is an accessible A-Frame museum exhibit with keyboard navigation, voice commands, narration, captions, and contrast controls.">
   <title>RelicRoute Accessible 3D Exhibit</title>
   <script src="https://aframe.io/releases/1.6.1/aframe.min.js"></script>
   <style>
@@ -50,11 +51,11 @@
     <a-entity light="type: directional; color: #fff4d6; intensity: 1.1" position="2 4 3"></a-entity>
     <a-entity id="viewer" camera="fov: 55" position="0 1.55 2.85" rotation="-8 0 0" cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable; far: 20" look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
   </a-scene>
-  <main id="panel" class="panel" aria-label="Exhibit controls">
+  <main id="panel" class="panel" aria-label="Exhibit controls" aria-describedby="help">
     <p class="eyebrow">RelicRoute accessible exhibit</p>
     <h1 id="exhibitTitle">Loading exhibit...</h1>
     <nav id="stopNav" class="stop-nav" aria-label="Exhibit stops"></nav>
-    <div class="controls">
+    <div class="controls" role="group" aria-label="Narration and display options">
       <button id="narrateBtn" type="button" aria-pressed="false">Narrate stop</button>
       <button id="detailsBtn" type="button" aria-pressed="false">More details</button>
       <button id="voiceBtn" type="button" aria-pressed="false">Voice commands</button>
@@ -68,7 +69,7 @@
       <p id="details" hidden></p>
     </section>
     <p id="live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-    <p id="help" class="help">Keys: Left/Right stops, Space narrate, D details, V voice, H contrast, R reduced motion. Click a glowing ring or a stop button.</p>
+    <p id="help" class="help">Keys: Left/Right stops, Space narrate, D details, V voice, H contrast, R reduced motion. Click a glowing ring or a stop button. If speech or 3D fails, every stop remains readable here.</p>
   </main>
   <div id="sceneNotice" class="scene-notice">Loading 3D scene...</div>
   <script src="data/stops.js"></script>

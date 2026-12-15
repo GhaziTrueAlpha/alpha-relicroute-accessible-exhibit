@@ -27,7 +27,7 @@ check('stop ids, camera positions, and hotspots are distinct', () => {
   assert.strictEqual(hotspots.size, 3);
 });
 
-check('validator reports duplicate ids, bad coordinates, and missing palettes', () => {
+check('validator reports duplicate ids, bad coordinates, missing palettes, and too many stops', () => {
   const broken = JSON.parse(JSON.stringify(data));
   broken.stops[1].id = broken.stops[0].id;
   broken.stops[0].camera.x = 'left';
@@ -39,6 +39,8 @@ check('validator reports duplicate ids, bad coordinates, and missing palettes', 
   assert.ok(errors.some((e) => e.includes('palette needs')));
   assert.ok(errors.some((e) => e.includes('artifact is unsupported')));
   assert.deepStrictEqual(core.validateExhibit({ title: 'x', stops: [] }), ['at least two stops are required']);
+  const nine = { title: 'too many', stops: Array.from({ length: 9 }, (_, i) => Object.assign({}, data.stops[0], { id: 's' + i })) };
+  assert.ok(core.validateExhibit(nine).some((e) => e.includes('no more than eight')));
 });
 
 check('wrapIndex rotates forward, backward, and handles empty lengths', () => {
@@ -87,20 +89,27 @@ check('rate normalization and preference sanitizing clamp safely', () => {
   assert.deepStrictEqual(core.sanitizePrefs(null), { highContrast: false, reducedMotion: false, rate: 1 });
 });
 
-check('page and script expose accessible controls, live regions, and fallbacks', () => {
+check('page and script expose accessible controls, live regions, and release fallbacks', () => {
   const root = path.join(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'js', 'exhibit.js'), 'utf8');
+  const python = fs.readFileSync(path.join(root, 'js', 'exhibit-core.js'), 'utf8');
   for (const id of ['stopNav', 'narrateBtn', 'detailsBtn', 'voiceBtn', 'contrastBtn', 'motionBtn', 'rate', 'live', 'sceneNotice']) {
     assert.ok(html.includes('id="' + id + '"'), 'missing element #' + id);
   }
   assert.ok(html.includes('aria-live="polite"'));
+  assert.ok(html.includes('aria-describedby="help"'));
+  assert.ok(html.includes('name="description"'));
   assert.ok(html.includes('lang="en"'));
   assert.ok(html.includes('https://aframe.io/releases/1.6.1/aframe.min.js'));
+  assert.ok(/<button[^>]+type="button"/.test(html));
   assert.ok(app.includes('aria-current'));
   assert.ok(app.includes('prefers-reduced-motion: reduce'));
   assert.ok(app.includes('webkitSpeechRecognition'));
+  assert.ok(app.includes('visibilitychange'));
   assert.ok(app.includes('SpeechSynthesisUtterance'));
+  assert.ok(app.includes('SynthesisUtterance'));
+  assert.ok(!python.includes('TODO'));
 });
 
 console.log('RelicRoute checks: ' + passed + ' passed');
